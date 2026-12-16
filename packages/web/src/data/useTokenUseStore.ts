@@ -192,9 +192,14 @@ export function useTokenUseStore(options: StoreOptions = {}) {
   const [serverSources, setServerSources] = useState<CustomSourceConfig[]>([]);
   const [serverActiveInputs, setServerActiveInputs] = useState<string[]>([]);
   const [serverAllRecordsCount, setServerAllRecordsCount] = useState<number>(0);
+  const [serverUnfilteredDateRange, setServerUnfilteredDateRange] = useState<{
+    min?: string;
+    max?: string;
+  }>({});
   const [discoveredApps, setDiscoveredApps] = useState<DiscoveredAppEntry[]>([]);
   const [discoverAvailable, setDiscoverAvailable] = useState<boolean>(false);
   const [discoveringApps, setDiscoveringApps] = useState<boolean>(false);
+  const hasLoadedOnceRef = useRef<boolean>(false);
 
   // Track known options across filter changes in server mode
   const [knownServerOptions, setKnownServerOptions] = useState<{
@@ -242,6 +247,7 @@ export function useTokenUseStore(options: StoreOptions = {}) {
         setServerSourceBreakdown(sourceRes.items);
         setServerRecords(recordsRes.records);
         setServerTotalRecords(recordsRes.total);
+        hasLoadedOnceRef.current = true;
 
         const isUnfiltered =
           !activeFilter.from &&
@@ -264,6 +270,7 @@ export function useTokenUseStore(options: StoreOptions = {}) {
             ),
           });
           setServerAllRecordsCount(summaryRes.recordCount);
+          setServerUnfilteredDateRange(summaryRes.dateRange ?? {});
         } else {
           setKnownServerOptions((prev) => ({
             sources: Array.from(
@@ -365,7 +372,13 @@ export function useTokenUseStore(options: StoreOptions = {}) {
   // Re-fetch when filters, granularity, or page change in server mode
   useEffect(() => {
     if (mode !== 'server' || probingServer) return;
-    void fetchServerAll(usageFilter, timeGranularity, page, false);
+    void fetchServerAll(
+      usageFilter,
+      timeGranularity,
+      page,
+      false,
+      hasLoadedOnceRef.current,
+    );
   }, [mode, probingServer, usageFilter, timeGranularity, page, fetchServerAll]);
 
   // Subscribe to SSE live updates when in server mode
@@ -908,6 +921,10 @@ export function useTokenUseStore(options: StoreOptions = {}) {
   );
 
   const unpricedModels = summary.unpricedModels;
+  const unfilteredDateRange =
+    mode === 'local'
+      ? localUnfilteredSummary.dateRange
+      : serverUnfilteredDateRange;
 
   return {
     mode,
@@ -941,6 +958,7 @@ export function useTokenUseStore(options: StoreOptions = {}) {
     discoveringApps,
     usedModels,
     unpricedModels,
+    unfilteredDateRange,
     hasAnyData,
     hasActiveFilters,
     filterOptions,

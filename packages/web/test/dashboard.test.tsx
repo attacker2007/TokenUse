@@ -529,4 +529,58 @@ describe('TokenUse Web Dashboard — Parity, Filtering, Pricing & Dual Mode', ()
     });
     expect(putBodies[0].sources.map((s) => s.id)).toContain('claude-code');
   });
+
+  it('ignores incomplete/pre-2020 dates, shows OpenRouter-style hover popover, and opens InfoTip tooltips', async () => {
+    const user = userEvent.setup({ delay: null });
+    const { records, sources, pricingConfig } = loadFixtureDataset();
+    const catalog = mergePricingCatalog(pricingConfig);
+    const fullSummary = summarizeUsage(records, catalog);
+
+    render(
+      <App
+        initialMode="local"
+        initialRecords={records}
+        initialPricingConfig={pricingConfig}
+        initialSources={sources}
+      />,
+    );
+
+    const fromInput = screen.getByLabelText('From Date');
+
+    // Incomplete or pre-2020 dates must NOT trigger filtering mid-typing
+    fireEvent.change(fromInput, { target: { value: '0002-12-16' } });
+    expect(screen.getByTestId('kpi-activity')).toHaveTextContent(
+      `${fullSummary.recordCount} records`,
+    );
+    fireEvent.change(fromInput, { target: { value: '2019-12-31' } });
+    expect(screen.getByTestId('kpi-activity')).toHaveTextContent(
+      `${fullSummary.recordCount} records`,
+    );
+
+    // Valid >= 2020 date applies immediately and expands chart bounds
+    fireEvent.change(fromInput, { target: { value: '2026-03-02' } });
+    const filteredSummary = summarizeUsage(records, catalog, { from: '2026-03-02' });
+    expect(screen.getByTestId('kpi-activity')).toHaveTextContent(
+      `${filteredSummary.recordCount} records`,
+    );
+
+    // Hovering a bar reveals the floating token-breakdown popover
+    const firstBar = screen
+      .getByTestId('time-series-card')
+      .querySelector('svg g[role="button"]')!;
+    fireEvent.mouseEnter(firstBar);
+    const popover = screen.getByTestId('chart-hover-popover');
+    expect(popover).toBeInTheDocument();
+    expect(popover).toHaveTextContent('Input');
+    expect(popover).toHaveTextContent('Output');
+    expect(popover).toHaveTextContent('Cache Read');
+
+    // Clicking an InfoTip opens a role="tooltip" explanation
+    await user.click(screen.getByTestId('tab-sources'));
+    const recordsPathTip = screen.getByRole('button', {
+      name: /Dot\/bracket path to the array/i,
+    });
+    await user.click(recordsPathTip);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('data.items');
+  });
 });

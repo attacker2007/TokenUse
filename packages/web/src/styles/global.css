@@ -627,6 +627,131 @@ textarea:disabled {
   justify-content: space-between;
 }
 
+.chart-bar-group:focus,
+.chart-bar-group:focus-visible {
+  outline: none;
+}
+
+.chart-floating-tooltip {
+  position: absolute;
+  top: 0.35rem;
+  z-index: 20;
+  width: max-content;
+  min-width: 190px;
+  max-width: min(260px, calc(100% - 1rem));
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  font-size: 0.78rem;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.chart-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+
+.chart-popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.chart-popover-row > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chart-popover-divider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin-block: 0.15rem;
+}
+
+.chart-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+/* Field label row & contextual InfoTip */
+.field-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.info-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.info-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.info-tip-btn:hover,
+.info-tip-btn:focus-visible {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  background-color: var(--accent-primary-soft);
+}
+
+.info-tip-popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 2rem));
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-md);
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: start;
+}
+
+.info-tip-popover.info-tip-end {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
 /* Tables */
 .table-scroll {
   width: 100%;

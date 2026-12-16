@@ -11,6 +11,7 @@ import {
 import type { DiscoveredAppEntry } from '../data/apiClient.js';
 import type { AppMode } from '../data/useTokenUseStore.js';
 import { useI18n } from '../i18n/I18nContext.js';
+import { InfoTip } from './InfoTip.js';
 
 function downloadJson(filename: string, data: unknown) {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -526,15 +527,18 @@ export function SourcesImportPanel({
           </div>
 
           <div className="toolbar-row">
-            <label className="inline-actions" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={replaceDataset}
-                onChange={(e) => setReplaceDataset(e.target.checked)}
-                disabled={disabled}
-              />
-              <span>{t('sources.replaceDataset')}</span>
-            </label>
+            <div className="inline-actions" style={{ gap: '0.35rem' }}>
+              <label className="inline-actions" style={{ cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={replaceDataset}
+                  onChange={(e) => setReplaceDataset(e.target.checked)}
+                  disabled={disabled}
+                />
+                <span>{t('sources.replaceDataset')}</span>
+              </label>
+              <InfoTip text={t('tips.replaceDataset')} />
+            </div>
 
             <button
               type="submit"
@@ -730,9 +734,12 @@ export function SourcesImportPanel({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="custom-records-path">
-              {t('sources.customRecordsPath')}
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="custom-records-path">
+                {t('sources.customRecordsPath')}
+              </label>
+              <InfoTip text={t('tips.recordsPath')} />
+            </div>
             <input
               id="custom-records-path"
               type="text"
@@ -747,9 +754,12 @@ export function SourcesImportPanel({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="custom-ts-path">
-              {t('sources.customTimestampPath')}
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="custom-ts-path">
+                {t('sources.customTimestampPath')}
+              </label>
+              <InfoTip text={t('tips.timestampPath')} />
+            </div>
             <input
               id="custom-ts-path"
               type="text"
@@ -764,9 +774,12 @@ export function SourcesImportPanel({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="custom-ts-format">
-              {t('sources.customTimestampFormat')}
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="custom-ts-format">
+                {t('sources.customTimestampFormat')}
+              </label>
+              <InfoTip text={t('tips.timestampFormat')} />
+            </div>
             <select
               id="custom-ts-format"
               className="select"
@@ -790,9 +803,12 @@ export function SourcesImportPanel({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="custom-model-path">
-              {t('sources.customModelPath')}
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="custom-model-path">
+                {t('sources.customModelPath')}
+              </label>
+              <InfoTip text={t('tips.modelPath')} />
+            </div>
             <input
               id="custom-model-path"
               type="text"
@@ -807,9 +823,12 @@ export function SourcesImportPanel({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="custom-input-path">
-              {t('sources.customInputPath')}
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="custom-input-path">
+                {t('sources.customInputPath')}
+              </label>
+              <InfoTip text={t('tips.tokenPaths')} />
+            </div>
             <input
               id="custom-input-path"
               type="text"
@@ -841,9 +860,12 @@ export function SourcesImportPanel({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="custom-cache-path">
-              {t('sources.customCacheReadPath')}
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="custom-cache-path">
+                {t('sources.customCacheReadPath')}
+              </label>
+              <InfoTip text={t('tips.tokenPaths')} />
+            </div>
             <input
               id="custom-cache-path"
               type="text"
@@ -858,9 +880,12 @@ export function SourcesImportPanel({
           </div>
 
           <div className="field">
-            <label className="field-label" htmlFor="custom-cost-path">
-              {t('sources.customCostPath')}
-            </label>
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="custom-cost-path">
+                {t('sources.customCostPath')}
+              </label>
+              <InfoTip text={t('tips.costPath')} />
+            </div>
             <input
               id="custom-cost-path"
               type="text"
@@ -876,9 +901,12 @@ export function SourcesImportPanel({
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor="custom-source-json">
-            {t('sources.customJsonLabel')}
-          </label>
+          <div className="field-label-row">
+            <label className="field-label" htmlFor="custom-source-json">
+              {t('sources.customJsonLabel')}
+            </label>
+            <InfoTip text={t('tips.customJson')} />
+          </div>
           <textarea
             id="custom-source-json"
             rows={8}

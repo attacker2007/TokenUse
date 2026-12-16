@@ -1,12 +1,26 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BUILTIN_AGENTIC_APPS, type CustomSourceConfig } from '@tokenuse/core';
 import { useI18n } from '../i18n/I18nContext.js';
 import type { FilterState } from '../data/useTokenUseStore.js';
+import { InfoTip } from './InfoTip.js';
+
+export const MIN_FILTER_DATE = '2020-01-01';
+
+export function isCompleteValidFilterDate(val: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+  if (!m) return false;
+  const year = Number(m[1]);
+  if (year < 2020 || year > 2099) return false;
+  const ms = Date.parse(`${val}T00:00:00.000Z`);
+  if (!Number.isFinite(ms)) return false;
+  return new Date(ms).toISOString().slice(0, 10) === val;
+}
 
 export function FilterBar({
   filters,
   options,
   configuredSources,
+  dateRange,
   hasActiveFilters,
   onChange,
   onReset,
@@ -20,6 +34,7 @@ export function FilterBar({
     models: string[];
   };
   configuredSources?: CustomSourceConfig[];
+  dateRange?: { min?: string; max?: string };
   hasActiveFilters: boolean;
   onChange: (patch: Partial<FilterState>) => void;
   onReset: () => void;
@@ -28,6 +43,30 @@ export function FilterBar({
 }) {
   const { t } = useI18n();
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [fromDraft, setFromDraft] = useState(filters.from);
+  const [toDraft, setToDraft] = useState(filters.to);
+  const [searchDraft, setSearchDraft] = useState(filters.search);
+
+  useEffect(() => {
+    setFromDraft(filters.from);
+  }, [filters.from]);
+
+  useEffect(() => {
+    setToDraft(filters.to);
+  }, [filters.to]);
+
+  useEffect(() => {
+    setSearchDraft(filters.search);
+  }, [filters.search]);
+
+  const maxFilterDate = useMemo(() => {
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    const dataMax = dateRange?.max?.slice(0, 10);
+    if (dataMax && /^\d{4}-\d{2}-\d{2}$/.test(dataMax) && dataMax > todayUtc) {
+      return dataMax;
+    }
+    return todayUtc;
+  }, [dateRange?.max]);
 
   const sourceLabelMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -41,6 +80,23 @@ export function FilterBar({
     }
     return map;
   }, [configuredSources]);
+
+  const handleDateChange = (field: 'from' | 'to', val: string) => {
+    if (field === 'from') setFromDraft(val);
+    else setToDraft(val);
+
+    if (val === '' || isCompleteValidFilterDate(val)) {
+      onChange({ [field]: val });
+    }
+  };
+
+  const handleDateBlur = (field: 'from' | 'to') => {
+    const draft = field === 'from' ? fromDraft : toDraft;
+    if (draft !== '' && !isCompleteValidFilterDate(draft)) {
+      if (field === 'from') setFromDraft(filters.from);
+      else setToDraft(filters.to);
+    }
+  };
 
   return (
     <section className="card" aria-label={t('filters.title')}>
@@ -117,15 +173,21 @@ export function FilterBar({
         className={`filter-grid ${mobileExpanded ? '' : 'collapsed-mobile'}`}
       >
         <div className="field">
-          <label className="field-label" htmlFor="filter-from">
-            {t('filters.from')}
-          </label>
+          <div className="field-label-row">
+            <label className="field-label" htmlFor="filter-from">
+              {t('filters.from')}
+            </label>
+            <InfoTip text={t('tips.dateFilterExplain')} />
+          </div>
           <input
             id="filter-from"
             type="date"
             className="input"
-            value={filters.from}
-            onChange={(e) => onChange({ from: e.target.value })}
+            min={MIN_FILTER_DATE}
+            max={filters.to || maxFilterDate}
+            value={fromDraft}
+            onChange={(e) => handleDateChange('from', e.target.value)}
+            onBlur={() => handleDateBlur('from')}
             disabled={disabled}
           />
         </div>
@@ -138,8 +200,11 @@ export function FilterBar({
             id="filter-to"
             type="date"
             className="input"
-            value={filters.to}
-            onChange={(e) => onChange({ to: e.target.value })}
+            min={filters.from || MIN_FILTER_DATE}
+            max={maxFilterDate}
+            value={toDraft}
+            onChange={(e) => handleDateChange('to', e.target.value)}
+            onBlur={() => handleDateBlur('to')}
             disabled={disabled}
           />
         </div>
@@ -213,8 +278,12 @@ export function FilterBar({
             type="search"
             className="input"
             placeholder={t('filters.searchPlaceholder')}
-            value={filters.search}
-            onChange={(e) => onChange({ search: e.target.value })}
+            value={searchDraft}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSearchDraft(val);
+              onChange({ search: val });
+            }}
             disabled={disabled}
           />
         </div>

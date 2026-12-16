@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BreakdownRow, UsageSummary } from '@tokenuse/core';
 import { useI18n } from '../i18n/I18nContext.js';
 import type { TimeGranularity } from '../data/useTokenUseStore.js';
+import { InfoTip } from './InfoTip.js';
 
 export type SeriesMetric = 'cost' | 'tokens';
 
@@ -48,16 +49,34 @@ function mondayMsToIsoWeekKey(ms: number): string {
   return `${isoYear}-W${String(weekNo).padStart(2, '0')}`;
 }
 
+function parseDayKey(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return undefined;
+  const ms = Date.parse(`${trimmed}T00:00:00.000Z`);
+  return Number.isFinite(ms) ? trimmed : undefined;
+}
+
 export function fillTimeSeriesGaps(
   data: BreakdownRow[],
   granularity: TimeGranularity,
+  filterBounds?: { from?: string; to?: string },
 ): BreakdownRow[] {
-  if (data.length <= 1) return data;
+  const fromDay = parseDayKey(filterBounds?.from);
+  const toDay = parseDayKey(filterBounds?.to);
+
+  if (data.length === 0 && !fromDay && !toDay) return data;
+  if (data.length === 1 && !fromDay && !toDay) return data;
+
   const map = new Map(data.map((row) => [row.key, row]));
-  const firstKey = data[0].key;
-  const lastKey = data[data.length - 1].key;
+  const dataFirst = data[0]?.key;
+  const dataLast = data[data.length - 1]?.key;
 
   if (granularity === 'day') {
+    const firstKey = fromDay ?? dataFirst;
+    const lastKey = toDay ?? dataLast;
+    if (!firstKey || !lastKey) return data;
+
     const startMs = Date.parse(`${firstKey}T00:00:00.000Z`);
     const endMs = Date.parse(`${lastKey}T00:00:00.000Z`);
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
@@ -75,6 +94,14 @@ export function fillTimeSeriesGaps(
   }
 
   if (granularity === 'week') {
+    const firstKey = fromDay
+      ? mondayMsToIsoWeekKey(Date.parse(`${fromDay}T00:00:00.000Z`))
+      : dataFirst;
+    const lastKey = toDay
+      ? mondayMsToIsoWeekKey(Date.parse(`${toDay}T00:00:00.000Z`))
+      : dataLast;
+    if (!firstKey || !lastKey) return data;
+
     const startMs = isoWeekKeyToMondayMs(firstKey);
     const endMs = isoWeekKeyToMondayMs(lastKey);
     if (startMs === null || endMs === null || endMs < startMs) {
@@ -89,6 +116,10 @@ export function fillTimeSeriesGaps(
     }
     return filled;
   }
+
+  const firstKey = fromDay ? fromDay.slice(0, 7) : dataFirst;
+  const lastKey = toDay ? toDay.slice(0, 7) : dataLast;
+  if (!firstKey || !lastKey) return data;
 
   const m1 = /^(\d{4})-(\d{2})$/.exec(firstKey);
   const m2 = /^(\d{4})-(\d{2})$/.exec(lastKey);
@@ -112,18 +143,55 @@ export function fillTimeSeriesGaps(
   return filled;
 }
 
+function computeVisibleTickIndices(
+  count: number,
+  step: number,
+  padLeft: number,
+  minGapPx = 78,
+): Set<number> {
+  if (count <= 0) return new Set();
+  if (count === 1) return new Set([0]);
+
+  const xOf = (idx: number) => padLeft + idx * step + step / 2;
+  const picked: number[] = [0];
+  let lastX = xOf(0);
+
+  for (let i = 1; i < count - 1; i++) {
+    const x = xOf(i);
+    if (x - lastX >= minGapPx) {
+      picked.push(i);
+      lastX = x;
+    }
+  }
+
+  const lastIdx = count - 1;
+  const endX = xOf(lastIdx);
+  if (picked.length > 1 && endX - xOf(picked[picked.length - 1]) < minGapPx) {
+    picked.pop();
+  }
+  if (endX - xOf(picked[picked.length - 1]) >= minGapPx * 0.75) {
+    picked.push(lastIdx);
+  }
+
+  return new Set(picked);
+}
+
 export function TimeSeriesChart({
   data,
   granularity,
   onGranularityChange,
   summary,
   budgetUsd,
+  filterFrom,
+  filterTo,
 }: {
   data: BreakdownRow[];
   granularity: TimeGranularity;
   onGranularityChange: (g: TimeGranularity) => void;
   summary?: UsageSummary;
   budgetUsd?: number | null;
+  filterFrom?: string;
+  filterTo?: string;
 }) {
   const { t, formatCompactNumber, formatNumber, formatUsd } = useI18n();
   const userPickedMetricRef = useRef(false);
@@ -151,15 +219,24 @@ export function TimeSeriesChart({
   }, [summary]);
 
   const seriesData = useMemo(
-    () => fillTimeSeriesGaps(data, granularity),
-    [data, granularity],
+    () =>
+      fillTimeSeriesGaps(data, granularity, {
+        from: filterFrom,
+        to: filterTo,
+      }),
+    [data, granularity, filterFrom, filterTo],
   );
 
+  useEffect(() => {
+    setPinnedIdx(null);
+    setActiveIdx(null);
+  }, [filterFrom, filterTo, granularity]);
+
   const width = 720;
-  const height = 220;
+  const height = 228;
   const padLeft = 68;
   const padRight = 18;
-  const padTop = 16;
+  const padTop = 18;
   const padBottom = 34;
   const innerWidth = width - padLeft - padRight;
   const innerHeight = height - padTop - padBottom;
@@ -170,25 +247,26 @@ export function TimeSeriesChart({
   const maxVal = Math.max(...values, 0);
   const safeMax = maxVal > 0 ? maxVal : 1;
 
-  const displayIdx = pinnedIdx ?? activeIdx;
-  const activeRow =
+  const displayIdx =
+    pinnedIdx !== null && pinnedIdx < seriesData.length
+      ? pinnedIdx
+      : activeIdx !== null && activeIdx < seriesData.length
+        ? activeIdx
+        : null;
+  const hoveredRow =
     displayIdx !== null && displayIdx >= 0 && displayIdx < seriesData.length
       ? seriesData[displayIdx]
-      : seriesData.length > 0
-        ? seriesData[seriesData.length - 1]
-        : null;
+      : null;
+  const footerRow =
+    hoveredRow ??
+    (seriesData.length > 0 ? seriesData[seriesData.length - 1] : null);
 
   const step = seriesData.length > 0 ? innerWidth / seriesData.length : innerWidth;
   const barWidth = Math.max(4, Math.min(44, step * 0.62));
-
-  const polylinePoints = seriesData
-    .map((row, idx) => {
-      const val = metric === 'cost' ? row.totalCostUsd : row.tokens.total;
-      const x = padLeft + idx * step + step / 2;
-      const y = padTop + innerHeight - (val / safeMax) * innerHeight;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+  const visibleTicks = useMemo(
+    () => computeVisibleTickIndices(seriesData.length, step, padLeft),
+    [seriesData.length, step, padLeft],
+  );
 
   const budgetLineY =
     metric === 'cost' &&
@@ -199,6 +277,11 @@ export function TimeSeriesChart({
       ? padTop + innerHeight - (budgetUsd / safeMax) * innerHeight
       : null;
 
+  const hoverAnchorPct =
+    displayIdx !== null
+      ? ((padLeft + displayIdx * step + step / 2) / width) * 100
+      : 50;
+
   return (
     <section className="card" data-testid="time-series-card">
       <div className="card-header">
@@ -208,29 +291,32 @@ export function TimeSeriesChart({
         </div>
 
         <div className="inline-actions">
-          <div className="segmented" role="group" aria-label={t('charts.trendTitle')}>
-            {(
-              [
-                ['day', 'charts.granularityDay'],
-                ['week', 'charts.granularityWeek'],
-                ['month', 'charts.granularityMonth'],
-              ] as const
-            ).map(([g, labelKey]) => (
-              <button
-                key={g}
-                type="button"
-                className="segmented-btn"
-                aria-pressed={granularity === g}
-                onClick={() => {
-                  setPinnedIdx(null);
-                  setActiveIdx(null);
-                  onGranularityChange(g);
-                }}
-                data-testid={`granularity-${g}`}
-              >
-                {t(labelKey)}
-              </button>
-            ))}
+          <div className="inline-actions" style={{ gap: '0.3rem' }}>
+            <div className="segmented" role="group" aria-label={t('charts.trendTitle')}>
+              {(
+                [
+                  ['day', 'charts.granularityDay'],
+                  ['week', 'charts.granularityWeek'],
+                  ['month', 'charts.granularityMonth'],
+                ] as const
+              ).map(([g, labelKey]) => (
+                <button
+                  key={g}
+                  type="button"
+                  className="segmented-btn"
+                  aria-pressed={granularity === g}
+                  onClick={() => {
+                    setPinnedIdx(null);
+                    setActiveIdx(null);
+                    onGranularityChange(g);
+                  }}
+                  data-testid={`granularity-${g}`}
+                >
+                  {t(labelKey)}
+                </button>
+              ))}
+            </div>
+            <InfoTip text={t('tips.granularityExplain')} align="end" />
           </div>
 
           <div className="segmented" role="group" aria-label={t('charts.metricCost')}>
@@ -271,7 +357,10 @@ export function TimeSeriesChart({
       {seriesData.length === 0 ? (
         <p className="card-subtitle">{t('charts.noSeriesData')}</p>
       ) : (
-        <div className="chart-wrapper">
+        <div
+          className="chart-wrapper"
+          onMouseLeave={() => setActiveIdx(null)}
+        >
           <svg
             className="chart-svg"
             viewBox={`0 0 ${width} ${height}`}
@@ -336,20 +425,19 @@ export function TimeSeriesChart({
               const val =
                 metric === 'cost' ? row.totalCostUsd : row.tokens.total;
               const isEmptyGap = row.recordCount === 0;
-              const barHeight = isEmptyGap ? 1 : Math.max(2, (val / safeMax) * innerHeight);
-              const xCenter = padLeft + idx * step + step / 2;
+              const barHeight = isEmptyGap
+                ? 2
+                : Math.max(3, (val / safeMax) * innerHeight);
+              const colX = padLeft + idx * step;
+              const xCenter = colX + step / 2;
               const x = xCenter - barWidth / 2;
               const y = padTop + innerHeight - barHeight;
               const isSelected = displayIdx === idx;
-              const showLabel =
-                seriesData.length <= 10 ||
-                idx === 0 ||
-                idx === seriesData.length - 1 ||
-                idx % Math.ceil(seriesData.length / 8) === 0;
 
               return (
                 <g
                   key={row.key}
+                  className="chart-bar-group"
                   tabIndex={0}
                   role="button"
                   style={{ cursor: 'pointer' }}
@@ -361,61 +449,200 @@ export function TimeSeriesChart({
                   })}
                   onMouseEnter={() => setActiveIdx(idx)}
                   onFocus={() => setActiveIdx(idx)}
-                  onMouseLeave={() => setActiveIdx(null)}
+                  onBlur={() => setActiveIdx(null)}
                   onClick={() =>
                     setPinnedIdx((prev) => (prev === idx ? null : idx))
                   }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPinnedIdx((prev) => (prev === idx ? null : idx));
+                    } else if (e.key === 'Escape') {
+                      setPinnedIdx(null);
+                      setActiveIdx(null);
+                    }
+                  }}
                 >
+                  <rect
+                    x={colX}
+                    y={padTop}
+                    width={step}
+                    height={innerHeight}
+                    fill="transparent"
+                  />
+                  {isSelected && (
+                    <>
+                      <rect
+                        x={colX}
+                        y={padTop}
+                        width={step}
+                        height={innerHeight}
+                        rx={4}
+                        fill="var(--accent-primary-soft)"
+                        opacity={0.55}
+                      />
+                      <line
+                        x1={xCenter}
+                        y1={padTop}
+                        x2={xCenter}
+                        y2={padTop + innerHeight}
+                        stroke="var(--accent-primary)"
+                        strokeWidth={1}
+                        strokeDasharray="3 3"
+                        opacity={0.65}
+                      />
+                    </>
+                  )}
                   <rect
                     x={x}
                     y={y}
                     width={barWidth}
                     height={barHeight}
-                    rx={isEmptyGap ? 0 : 3}
+                    rx={isEmptyGap ? 0 : 4}
                     fill={
                       isEmptyGap
-                        ? 'var(--border-subtle)'
+                        ? 'var(--border-strong)'
                         : isSelected
                           ? 'var(--chart-2)'
                           : 'var(--chart-1)'
                     }
-                    opacity={isEmptyGap ? 0.45 : isSelected ? 1 : 0.8}
+                    opacity={isEmptyGap ? 0.35 : isSelected ? 1 : 0.85}
                   />
-                  {showLabel && (
-                    <text
-                      x={xCenter}
-                      y={height - 10}
-                      textAnchor="middle"
-                      fontSize="10"
-                      fill="var(--chart-axis)"
-                    >
-                      {row.label}
-                    </text>
+                  {isSelected && !isEmptyGap && (
+                    <circle
+                      cx={xCenter}
+                      cy={y}
+                      r={3.5}
+                      fill="var(--chart-2)"
+                      stroke="var(--bg-surface)"
+                      strokeWidth={1.5}
+                    />
                   )}
                 </g>
               );
             })}
 
-            {seriesData.length > 1 && (
-              <polyline
-                fill="none"
-                stroke="var(--chart-4)"
-                strokeWidth="2"
-                points={polylinePoints}
-                pointerEvents="none"
-              />
-            )}
+            <g aria-hidden="true">
+              {seriesData.map((row, idx) => {
+                if (!visibleTicks.has(idx)) return null;
+                const xCenter = padLeft + idx * step + step / 2;
+                const isFirstEdge = idx === 0 && step < 76;
+                const isLastEdge = idx === seriesData.length - 1 && step < 76;
+                const textAnchor = isFirstEdge
+                  ? 'start'
+                  : isLastEdge
+                    ? 'end'
+                    : 'middle';
+                const textX = isFirstEdge
+                  ? padLeft
+                  : isLastEdge
+                    ? width - padRight
+                    : xCenter;
+                return (
+                  <text
+                    key={row.key}
+                    x={textX}
+                    y={height - 10}
+                    textAnchor={textAnchor}
+                    fontSize="10"
+                    fill="var(--chart-axis)"
+                  >
+                    {row.label}
+                  </text>
+                );
+              })}
+            </g>
           </svg>
 
-          {activeRow && (
+          {hoveredRow && (
+            <div
+              className="chart-floating-tooltip"
+              data-testid="chart-hover-popover"
+              style={
+                hoverAnchorPct > 55
+                  ? { right: `${Math.max(2, 100 - hoverAnchorPct + 2)}%` }
+                  : { left: `${Math.min(70, hoverAnchorPct + 2)}%` }
+              }
+            >
+              <div className="chart-popover-header">
+                <strong className="mono">{hoveredRow.label}</strong>
+                <span className="badge badge-neutral">
+                  {t('kpi.recordsCount', {
+                    count: formatNumber(hoveredRow.recordCount),
+                  })}
+                </span>
+              </div>
+              <div className="chart-popover-row">
+                <span>{t('tables.tokens')}</span>
+                <strong className="mono">
+                  {formatNumber(hoveredRow.tokens.total)}
+                </strong>
+              </div>
+              <div className="chart-popover-row">
+                <span>{t('tables.approxCost')}</span>
+                <strong className="mono">
+                  {formatUsd(hoveredRow.totalCostUsd)}
+                </strong>
+              </div>
+              <div className="chart-popover-divider" />
+              <div className="chart-popover-row">
+                <span>
+                  <span className="chart-dot" style={{ background: 'var(--chart-1)' }} />
+                  {t('tables.input')}
+                </span>
+                <span className="mono">{formatNumber(hoveredRow.tokens.input)}</span>
+              </div>
+              <div className="chart-popover-row">
+                <span>
+                  <span className="chart-dot" style={{ background: 'var(--chart-2)' }} />
+                  {t('tables.output')}
+                </span>
+                <span className="mono">{formatNumber(hoveredRow.tokens.output)}</span>
+              </div>
+              <div className="chart-popover-row">
+                <span>
+                  <span className="chart-dot" style={{ background: 'var(--chart-4)' }} />
+                  {t('tables.cacheRead')}
+                </span>
+                <span className="mono">{formatNumber(hoveredRow.tokens.cacheRead)}</span>
+              </div>
+              {hoveredRow.tokens.cacheWrite > 0 && (
+                <div className="chart-popover-row">
+                  <span>
+                    <span className="chart-dot" style={{ background: 'var(--chart-3)' }} />
+                    {t('tables.cacheWrite')}
+                  </span>
+                  <span className="mono">
+                    {formatNumber(hoveredRow.tokens.cacheWrite)}
+                  </span>
+                </div>
+              )}
+              {hoveredRow.tokens.reasoning > 0 && (
+                <div className="chart-popover-row">
+                  <span>
+                    <span className="chart-dot" style={{ background: 'var(--chart-5)' }} />
+                    {t('tables.reasoning')}
+                  </span>
+                  <span className="mono">
+                    {formatNumber(hoveredRow.tokens.reasoning)}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {footerRow && (
             <div className="chart-tooltip" data-testid="chart-tooltip">
               <span>
                 {t('charts.tooltipPoint', {
-                  label: activeRow.label,
-                  cost: formatUsd(activeRow.totalCostUsd),
-                  tokens: formatNumber(activeRow.tokens.total),
-                  records: formatNumber(activeRow.recordCount),
+                  label: footerRow.label,
+                  cost: formatUsd(footerRow.totalCostUsd),
+                  tokens: formatNumber(footerRow.tokens.total),
+                  records: formatNumber(footerRow.recordCount),
                 })}
+              </span>
+              <span className="card-subtitle" style={{ margin: 0 }}>
+                {t('charts.hoverHint')}
               </span>
             </div>
           )}

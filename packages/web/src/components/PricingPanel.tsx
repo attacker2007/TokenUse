@@ -8,6 +8,7 @@ import {
   type StructuredError,
 } from '@tokenuse/core';
 import { useI18n } from '../i18n/I18nContext.js';
+import { InfoTip } from './InfoTip.js';
 
 function downloadJson(filename: string, data: unknown) {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -269,16 +270,19 @@ export function PricingPanel({
           </div>
         </div>
 
-        <label className="inline-actions" style={{ cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={catalog.replaceDefaults}
-            onChange={(e) => void handleToggleReplaceDefaults(e.target.checked)}
-            disabled={disabled}
-            data-testid="replace-defaults-checkbox"
-          />
-          <span>{t('pricing.replaceDefaults')}</span>
-        </label>
+        <div className="inline-actions" style={{ gap: '0.35rem' }}>
+          <label className="inline-actions" style={{ cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={catalog.replaceDefaults}
+              onChange={(e) => void handleToggleReplaceDefaults(e.target.checked)}
+              disabled={disabled}
+              data-testid="replace-defaults-checkbox"
+            />
+            <span>{t('pricing.replaceDefaults')}</span>
+          </label>
+          <InfoTip text={t('tips.replaceDefaults')} />
+        </div>
 
         {savedFlag && (
           <div className="alert-banner alert-banner-info" role="status">
@@ -321,9 +325,12 @@ export function PricingPanel({
         <form onSubmit={(e) => void handleSaveRate(e)} className="panel-stack">
           <div className="form-grid">
             <div className="field">
-              <label className="field-label" htmlFor="pricing-model-id">
-                {t('pricing.modelId')}
-              </label>
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="pricing-model-id">
+                  {t('pricing.modelId')}
+                </label>
+                <InfoTip text={t('tips.modelPattern')} />
+              </div>
               <input
                 ref={modelIdInputRef}
                 id="pricing-model-id"
@@ -397,9 +404,12 @@ export function PricingPanel({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="pricing-cache-read">
-                {t('pricing.cacheReadPer1M')}
-              </label>
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="pricing-cache-read">
+                  {t('pricing.cacheReadPer1M')}
+                </label>
+                <InfoTip text={t('tips.cacheReadRate')} />
+              </div>
               <input
                 id="pricing-cache-read"
                 type="number"
@@ -413,9 +423,12 @@ export function PricingPanel({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="pricing-cache-write">
-                {t('pricing.cacheWritePer1M')}
-              </label>
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="pricing-cache-write">
+                  {t('pricing.cacheWritePer1M')}
+                </label>
+                <InfoTip text={t('tips.cacheWriteRate')} />
+              </div>
               <input
                 id="pricing-cache-write"
                 type="number"
@@ -429,9 +442,12 @@ export function PricingPanel({
             </div>
 
             <div className="field">
-              <label className="field-label" htmlFor="pricing-reasoning">
-                {t('pricing.reasoningPer1M')}
-              </label>
+              <div className="field-label-row">
+                <label className="field-label" htmlFor="pricing-reasoning">
+                  {t('pricing.reasoningPer1M')}
+                </label>
+                <InfoTip text={t('tips.reasoningRate')} />
+              </div>
               <input
                 id="pricing-reasoning"
                 type="number"

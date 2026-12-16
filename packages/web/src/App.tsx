@@ -75,11 +75,12 @@ function DashboardShell({
             filters={store.filters}
             options={store.filterOptions}
             configuredSources={store.sources}
+            dateRange={store.unfilteredDateRange}
             hasActiveFilters={store.hasActiveFilters}
             onChange={store.updateFilters}
             onReset={store.resetFilters}
             onManageSources={() => setActiveTab('sources')}
-            disabled={isBusy}
+            disabled={store.mutating}
           />
         )}
 
@@ -107,6 +108,8 @@ function DashboardShell({
                 onGranularityChange={store.setTimeGranularity}
                 summary={store.summary}
                 budgetUsd={store.budgetUsd}
+                filterFrom={store.filters.from}
+                filterTo={store.filters.to}
               />
               <div className="charts-split">
                 <ModelBreakdownPanel

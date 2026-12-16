@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { UsageSummary } from '@tokenuse/core';
 import { useI18n } from '../i18n/I18nContext.js';
+import { InfoTip } from './InfoTip.js';
 
 export function KpiCards({
   summary,
@@ -142,7 +143,10 @@ export function KpiCards({
       </article>
 
       <article className="card kpi-card" data-testid="kpi-token-split">
-        <span className="kpi-label">{t('kpi.tokenSplit')}</span>
+        <div className="field-label-row">
+          <span className="kpi-label">{t('kpi.tokenSplit')}</span>
+          <InfoTip text={t('tips.cacheTokensExplain')} />
+        </div>
         <span className="kpi-value mono">{formatNumber(ioTotal)}</span>
         <div className="kpi-meta">
           <span>

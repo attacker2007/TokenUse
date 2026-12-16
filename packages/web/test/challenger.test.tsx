@@ -504,6 +504,22 @@ describe('Challenger: Web i18n parity & error localization', () => {
     ]);
     expect(filled[1].recordCount).toBe(0);
 
+    // Explicit filterBounds expand chart range to match FilterBar even on empty edge days
+    const bounded = fillTimeSeriesGaps(
+      filled.slice(1, 2),
+      'day',
+      { from: '2026-03-01', to: '2026-03-05' },
+    );
+    expect(bounded.map((r) => r.key)).toEqual([
+      '2026-03-01',
+      '2026-03-02',
+      '2026-03-03',
+      '2026-03-04',
+      '2026-03-05',
+    ]);
+    expect(bounded[0].recordCount).toBe(0);
+    expect(bounded[4].recordCount).toBe(0);
+
     const unpricedRecords: UsageRecord[] = [
       {
         id: 'unp-1',

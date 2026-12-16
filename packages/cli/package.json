@@ -1,0 +1,32 @@
+{
+  "name": "@tokenuse/cli",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "CLI and HTTP server for TokenUse",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "tokenuse": "./bin/tokenuse.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@tokenuse/core": "*"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,4 @@
+{"type":"summary","summary":"Session started for API refactor"}
+{"type":"user","timestamp":"2026-03-01T10:00:00.000Z","sessionId":"cl-sess-101","cwd":"f:/TokenUse","message":{"role":"user","content":"Implement core parser"}}
+{"type":"assistant","uuid":"cl-msg-1","timestamp":"2026-03-01T10:01:15.000Z","sessionId":"cl-sess-101","cwd":"f:/TokenUse","message":{"id":"msg_01","model":"claude-sonnet-4-20250514","role":"assistant","usage":{"input_tokens":3500,"cache_creation_input_tokens":2000,"cache_read_input_tokens":10000,"output_tokens":1200}}}
+{"type":"assistant","uuid":"cl-msg-2","timestamp":"2026-03-02T11:05:30.000Z","sessionId":"cl-sess-101","cwd":"f:/TokenUse","message":{"id":"msg_02","model":"claude-3-5-haiku-20241022","role":"assistant","usage":{"input_tokens":4000,"cache_creation_input_tokens":0,"cache_read_input_tokens":6000,"output_tokens":900,"thinking_tokens":300}}}

@@ -1,0 +1,47 @@
+{
+  "sessions": [
+    {
+      "sessionId": "ag-sess-001",
+      "workspace": "tokenuse-core",
+      "model": "gemini-2.5-pro",
+      "events": [
+        {
+          "eventId": "ag-evt-1",
+          "timestamp": "2026-03-01T09:15:00.000Z",
+          "usageMetadata": {
+            "promptTokenCount": 12000,
+            "candidatesTokenCount": 1500,
+            "cachedContentTokenCount": 4000,
+            "thoughtsTokenCount": 500,
+            "totalTokenCount": 14000
+          }
+        },
+        {
+          "eventId": "ag-evt-2",
+          "timestamp": "2026-03-01T09:20:00.000Z",
+          "model": "gemini-2.5-flash",
+          "usageMetadata": {
+            "promptTokenCount": 8000,
+            "candidatesTokenCount": 1000,
+            "cachedContentTokenCount": 2000,
+            "thoughtsTokenCount": 0,
+            "totalTokenCount": 9000
+          }
+        }
+      ]
+    },
+    {
+      "sessionId": "ag-sess-002",
+      "workspace": "web-dashboard",
+      "model": "gemini-2.5-pro",
+      "timestamp": "2026-03-02T14:30:00.000Z",
+      "usageMetadata": {
+        "promptTokenCount": 5000,
+        "candidatesTokenCount": 800,
+        "cachedContentTokenCount": 0,
+        "thoughtsTokenCount": 200,
+        "totalTokenCount": 6000
+      }
+    }
+  ]
+}

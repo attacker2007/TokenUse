@@ -1,0 +1,35 @@
+{
+  "name": "tokenuse-monorepo",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/attacker2007/TokenUse.git"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "tsc -b packages/core packages/cli && npm --workspace=@tokenuse/web run build",
+    "tokenuse": "node packages/cli/bin/tokenuse.js",
+    "ui": "node packages/cli/bin/tokenuse.js ui",
+    "typecheck": "tsc -b packages/core && tsc -p packages/cli/tsconfig.json --noEmit && tsc -p packages/web/tsconfig.json --noEmit",
+    "test": "npm run test:core && npm run test:cli && npm run test:web",
+    "test:core": "npm --workspace=@tokenuse/core run test",
+    "test:cli": "npm --workspace=@tokenuse/cli run test",
+    "test:web": "npm --workspace=@tokenuse/web run test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^22.10.5",
+    "@vitest/coverage-v8": "^4.1.12",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.12"
+  }
+}

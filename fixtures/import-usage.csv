@@ -1,0 +1,4 @@
+timestamp,source,provider,model,account,project,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,reasoning_tokens,total_tokens
+2026-03-01T15:00:00Z,csv-import,openai,gpt-4o,team-prod,"Billing, Core",10000,2000,4000,0,0,16000
+2026-03-02T16:30:00Z,csv-import,openai,gpt-4.1-mini,team-dev,"Search ""v2""",5000,1500,1000,0,0,7500
+2026-03-03T10:15:00Z,csv-import,custom,acme-llm-v1,team-rd,Experiments,2000,500,0,0,0,2500

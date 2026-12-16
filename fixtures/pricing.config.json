@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "replaceDefaults": false,
+  "models": [
+    {
+      "id": "gpt-4o",
+      "provider": "openai",
+      "inputPer1M": 5,
+      "outputPer1M": 15,
+      "cacheReadPer1M": 2.5,
+      "notes": "Enterprise contract override for GPT-4o"
+    },
+    {
+      "id": "acme-llm-v1",
+      "provider": "acme",
+      "inputPer1M": 2,
+      "outputPer1M": 8,
+      "cacheReadPer1M": 0.5,
+      "notes": "Internal Acme custom model rate"
+    }
+  ]
+}

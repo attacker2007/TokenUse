@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "antigravity-local",
+      "name": "Antigravity Sessions",
+      "enabled": true,
+      "sourceType": "antigravity",
+      "provider": "google",
+      "input": {
+        "kind": "directory",
+        "path": ".",
+        "pattern": "antigravity-*.json",
+        "recursive": false,
+        "format": "antigravity"
+      },
+      "mapping": {
+        "timestamp": "timestamp"
+      }
+    },
+    {
+      "id": "claude-local",
+      "name": "Claude Code Logs",
+      "enabled": true,
+      "sourceType": "claude",
+      "provider": "anthropic",
+      "input": {
+        "kind": "directory",
+        "path": ".",
+        "pattern": "claude-*.jsonl",
+        "recursive": false,
+        "format": "claude"
+      },
+      "mapping": {
+        "timestamp": "timestamp"
+      }
+    },
+    {
+      "id": "codex-local",
+      "name": "Codex CLI Logs",
+      "enabled": true,
+      "sourceType": "codex",
+      "provider": "openai",
+      "input": {
+        "kind": "directory",
+        "path": ".",
+        "pattern": "codex-*.jsonl",
+        "recursive": false,
+        "format": "codex"
+      },
+      "mapping": {
+        "timestamp": "timestamp"
+      }
+    },
+    {
+      "id": "acme-gateway",
+      "name": "Acme Custom LLM Gateway",
+      "enabled": true,
+      "sourceType": "custom",
+      "provider": "acme",
+      "input": {
+        "kind": "file",
+        "path": "./custom-acme-billing.jsonl",
+        "format": "jsonl"
+      },
+      "mapping": {
+        "recordId": "evt",
+        "timestamp": "ts_epoch",
+        "timestampFormat": "unix-s",
+        "model": "model_slug",
+        "project": "org_team",
+        "inputTokens": "metrics.prompt",
+        "outputTokens": "metrics.completion",
+        "cacheReadTokens": "metrics.cached",
+        "costUsd": "billing.usd_total",
+        "inputIncludesCacheRead": true
+      }
+    },
+    {
+      "id": "openai-org-api",
+      "name": "OpenAI Usage API (Template)",
+      "enabled": false,
+      "sourceType": "api",
+      "provider": "openai",
+      "input": {
+        "kind": "api",
+        "url": "https://api.openai.com/v1/organization/usage/completions",
+        "method": "GET",
+        "preset": "openai-usage",
+        "auth": {
+          "mode": "bearer",
+          "token": "${OPENAI_ADMIN_KEY}"
+        },
+        "pagination": {
+          "mode": "cursor",
+          "cursorParam": "page",
+          "cursorPath": "next_page",
+          "hasMorePath": "has_more",
+          "maxPages": 20
+        }
+      },
+      "mapping": {
+        "timestamp": ["start_time", "$parent.start_time"]
+      }
+    }
+  ]
+}

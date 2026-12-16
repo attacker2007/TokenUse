@@ -1,0 +1,2 @@
+{"evt":"acme-1","ts_epoch":1772539200,"model_slug":"acme-llm-v1","org_team":"platform","metrics":{"prompt":10000,"completion":2500,"cached":2000},"billing":{"usd_total":0.045}}
+{"evt":"acme-2","ts_epoch":1772625600,"model_slug":"gpt-4o","org_team":"platform","metrics":{"prompt":4000,"completion":1000,"cached":1000}}

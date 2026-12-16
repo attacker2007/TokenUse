@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "sourcesConfigPath": "./sources.config.json",
+  "pricingConfigPath": "./pricing.config.json"
+}

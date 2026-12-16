@@ -41,34 +41,37 @@ TokenUse also supports arbitrary **JSON / JSONL / CSV** files and declarative `C
 ```bash
 npm install
 npm run build
+npm link --workspace=@tokenuse/cli
 ```
+
+> **Note:** Linking `@tokenuse/cli` makes the `tokenuse` command available from any directory. From inside this repository, you can also run commands via `npm run tokenuse -- <args>` or `npm run ui -- <args>`. Avoid running `npx tokenuse` outside this repository, as `tokenuse` on the public npm registry is an unrelated package.
 
 ### 1. Initialize Configuration
 
 Discover local AI tool logs and scaffold `sources.config.json` + `tokenuse.config.json`:
 
 ```bash
-npx tokenuse init
+tokenuse init
 ```
 
 ### 2. Inspect Usage in CLI
 
 ```bash
 # Overall KPI summary
-npx tokenuse summary --config tokenuse.config.json
+tokenuse summary --config tokenuse.config.json
 
 # Breakdown by model, source, provider, day, week, month, account, or project
-npx tokenuse breakdown --config tokenuse.config.json --by model
+tokenuse breakdown --config tokenuse.config.json --by model
 
 # JSON / CSV output and CI budget gate (exit code 3 if exceeded)
-npx tokenuse summary --config tokenuse.config.json --format json --max-cost 25.00
+tokenuse summary --config tokenuse.config.json --format json --max-cost 25.00
 ```
 
 ### 3. Launch the Live Web Dashboard
 
 ```bash
 # Starts server with live file watching and opens your browser
-npx tokenuse ui --config tokenuse.config.json --open
+tokenuse ui --config tokenuse.config.json --open
 ```
 
 ## Security Model
